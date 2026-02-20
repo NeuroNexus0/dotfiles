@@ -7,7 +7,7 @@ A clean, pywal-powered Hyprland setup on Arch Linux.
 ## ⚡ Install (one command)
 
 ```bash
-git clone https://github.com/yourusername/dotfiles-sahith.git ~/dotfiles-sahith
+git clone https://github.com/NeuroNexus0/dotfiles.git ~/dotfiles-sahith
 cd ~/dotfiles-sahith && ./install.sh
 ```
 
