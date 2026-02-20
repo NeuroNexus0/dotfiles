@@ -17,7 +17,7 @@ warn()    { echo -e "${YELLOW}${BOLD}[WARN]${RESET}  $*"; }
 error()   { echo -e "${RED}${BOLD}[ERR ]${RESET}  $*"; }
 step()    { echo -e "\n${PURPLE}${BOLD}━━━━━━  $*  ━━━━━━${RESET}"; }
 
-# ── Step runner: runs a function, prints pass/fail, always continues ──────────
+# ── Step runner: runs a function, always continues to next step ───────────────
 FAILED_STEPS=()
 run_step() {
     local name="$1"
@@ -26,7 +26,7 @@ run_step() {
     if $fn; then
         success "Step complete: $name"
     else
-        error "Step FAILED: $name — continuing anyway"
+        error "Step FAILED: $name — continuing to next step"
         FAILED_STEPS+=("$name")
     fi
 }
@@ -36,25 +36,23 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 1 — yay (AUR helper)
 # ─────────────────────────────────────────────────────────────────────────────
-step "AUR Helper — yay"
-if ! command -v yay &>/dev/null; then
-    info "Installing yay..."
-    sudo pacman -S --needed --noconfirm git base-devel
-    rm -rf /tmp/yay-install
-    git clone https://aur.archlinux.org/yay.git /tmp/yay-install
-    (cd /tmp/yay-install && makepkg -si --noconfirm)
-    rm -rf /tmp/yay-install
-    success "yay installed"
-else
-    success "yay already present — skipping"
-fi
+step1_yay() {
+    if ! command -v yay &>/dev/null; then
+        info "Installing yay..."
+        sudo pacman -S --needed --noconfirm git base-devel
+        rm -rf /tmp/yay-install
+        git clone https://aur.archlinux.org/yay.git /tmp/yay-install
+        (cd /tmp/yay-install && makepkg -si --noconfirm)
+        rm -rf /tmp/yay-install
+        success "yay installed"
+    else
+        success "yay already present — skipping"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 2 — Install all packages
-# Pacman packages are installed via pacman; AUR-only packages via yay.
-# Already-installed packages are skipped automatically via --needed.
 # ─────────────────────────────────────────────────────────────────────────────
-step "Installing packages"
 
 # ── Official-repo packages (installed via pacman) ────────────────────────────
 PACMAN_PACKAGES=(
@@ -179,265 +177,290 @@ filter_installed() {
             to_install+=("$pkg")
         fi
     done
-    echo "${to_install[@]}"
+    echo "${to_install[@]-}"
 }
 
-# ── Install pacman packages ───────────────────────────────────────────────────
-info "Checking ${#PACMAN_PACKAGES[@]} pacman packages..."
-PACMAN_TO_INSTALL=( $(filter_installed "${PACMAN_PACKAGES[@]}") )
-if [ ${#PACMAN_TO_INSTALL[@]} -gt 0 ]; then
-    info "Installing ${#PACMAN_TO_INSTALL[@]} pacman packages..."
-    sudo pacman -S --needed --noconfirm "${PACMAN_TO_INSTALL[@]}" || warn "Some pacman packages may have failed — check above"
-else
-    success "All pacman packages already installed"
-fi
+step2_packages() {
+    # ── Pacman packages ──────────────────────────────────────────────────────
+    info "Checking ${#PACMAN_PACKAGES[@]} pacman packages..."
+    local pacman_list
+    pacman_list=$(filter_installed "${PACMAN_PACKAGES[@]}")
+    if [ -n "$pacman_list" ]; then
+        read -ra PACMAN_TO_INSTALL <<< "$pacman_list"
+        info "Installing ${#PACMAN_TO_INSTALL[@]} pacman packages..."
+        sudo pacman -S --needed --noconfirm "${PACMAN_TO_INSTALL[@]}" || warn "Some pacman packages may have failed — check above"
+    else
+        success "All pacman packages already installed"
+    fi
 
-# ── Install AUR packages ──────────────────────────────────────────────────────
-info "Checking ${#AUR_PACKAGES[@]} AUR packages..."
-AUR_TO_INSTALL=( $(filter_installed "${AUR_PACKAGES[@]}") )
-if [ ${#AUR_TO_INSTALL[@]} -gt 0 ]; then
-    info "Installing ${#AUR_TO_INSTALL[@]} AUR packages via yay..."
-    yay -S --needed --noconfirm "${AUR_TO_INSTALL[@]}" || warn "Some AUR packages may have failed — check above"
-else
-    success "All AUR packages already installed"
-fi
-
-success "Package installation complete"
+    # ── AUR packages ─────────────────────────────────────────────────────────
+    info "Checking ${#AUR_PACKAGES[@]} AUR packages..."
+    local aur_list
+    aur_list=$(filter_installed "${AUR_PACKAGES[@]}")
+    if [ -n "$aur_list" ]; then
+        read -ra AUR_TO_INSTALL <<< "$aur_list"
+        info "Installing ${#AUR_TO_INSTALL[@]} AUR packages via yay..."
+        yay -S --needed --noconfirm "${AUR_TO_INSTALL[@]}" || warn "Some AUR packages may have failed — check above"
+    else
+        success "All AUR packages already installed"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 3 — Default shell → ZSH
 # ─────────────────────────────────────────────────────────────────────────────
-step "Default shell → ZSH"
-if [ "$SHELL" != "/bin/zsh" ]; then
-    chsh -s /bin/zsh
-    success "Shell changed to zsh (takes effect on next login)"
-else
-    success "ZSH already default"
-fi
+step3_zsh() {
+    if [ "$SHELL" != "/bin/zsh" ]; then
+        chsh -s /bin/zsh
+        success "Shell changed to zsh (takes effect on next login)"
+    else
+        success "ZSH already default"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 4 — Zinit (ZSH plugin manager)
 # ─────────────────────────────────────────────────────────────────────────────
-step "Zinit — ZSH plugin manager"
-ZINIT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
-if [ ! -d "$ZINIT_HOME" ]; then
-    mkdir -p "$(dirname "$ZINIT_HOME")"
-    git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-    success "Zinit installed"
-else
-    success "Zinit already installed"
-fi
+step4_zinit() {
+    ZINIT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
+    if [ ! -d "$ZINIT_HOME" ]; then
+        mkdir -p "$(dirname "$ZINIT_HOME")"
+        git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+        success "Zinit installed"
+    else
+        success "Zinit already installed — skipping"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 5 — TPM (Tmux Plugin Manager)
 # ─────────────────────────────────────────────────────────────────────────────
-step "TPM — Tmux Plugin Manager"
-TPM_DIR="$HOME/.tmux/plugins/tpm"
-if [ ! -d "$TPM_DIR" ]; then
-    git clone https://github.com/tmux-plugins/tpm "$TPM_DIR"
-    success "TPM installed"
-else
-    success "TPM already installed"
-fi
+step5_tpm() {
+    TPM_DIR="$HOME/.tmux/plugins/tpm"
+    if [ ! -d "$TPM_DIR" ]; then
+        git clone https://github.com/tmux-plugins/tpm "$TPM_DIR"
+        success "TPM installed"
+    else
+        success "TPM already installed — skipping"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 6 — Create all home directories
 # ─────────────────────────────────────────────────────────────────────────────
-step "Creating home directories"
-
-HOME_DIRS=(
-    Pictures/Wallpapers
-    Pictures/Screenshots
-    Videos
-    Music
-    Documents
-    Downloads
-    Projects
-    .local/bin
-    .local/share
-    .local/share/zinit
-    .tmux/plugins
-    .cache/wal
-    .cache/swww
-    .icons/default
-)
-
-for d in "${HOME_DIRS[@]}"; do
-    mkdir -p "$HOME/$d"
-done
-success "All home directories created"
+step6_dirs() {
+    local HOME_DIRS=(
+        Pictures/Wallpapers
+        Pictures/Screenshots
+        Videos
+        Music
+        Documents
+        Downloads
+        Projects
+        .local/bin
+        .local/share
+        .local/share/zinit
+        .tmux/plugins
+        .cache/wal
+        .cache/swww
+        .icons/default
+    )
+    for d in "${HOME_DIRS[@]}"; do
+        mkdir -p "$HOME/$d"
+    done
+    success "All home directories created"
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 7 — Backup existing configs
 # ─────────────────────────────────────────────────────────────────────────────
-step "Backing up existing configs"
-BACKUP="$HOME/.dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$BACKUP"
+step7_backup() {
+    BACKUP="$HOME/.dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "$BACKUP"
 
-backup() {
-    local p="$HOME/$1"
-    if [[ -e "$p" && ! -L "$p" ]]; then
-        mkdir -p "$BACKUP/$(dirname "$1")"
-        mv "$p" "$BACKUP/$1"
-        warn "Backed up ~/$1"
-    fi
+    _backup_item() {
+        local p="$HOME/$1"
+        if [[ -e "$p" && ! -L "$p" ]]; then
+            mkdir -p "$BACKUP/$(dirname "$1")"
+            mv "$p" "$BACKUP/$1"
+            warn "Backed up ~/$1"
+        fi
+    }
+
+    _backup_item ".zshrc"
+    _backup_item ".tmux.conf"
+    for d in hypr waybar rofi swaync wlogout ohmyposh fastfetch ghostty btop cava sahith colors gtk-3.0 gtk-4.0 nvim; do
+        _backup_item ".config/$d"
+    done
+
+    success "Backup saved → $BACKUP"
 }
-
-backup ".zshrc"
-backup ".tmux.conf"
-for d in hypr waybar rofi swaync wlogout ohmyposh fastfetch ghostty btop cava sahith colors gtk-3.0 gtk-4.0 nvim; do
-    backup ".config/$d"
-done
-
-success "Backup saved → $BACKUP"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 8 — Symlink dotfiles with stow
-#
-# The dotfiles folder mirrors ~/ exactly:
-#   dotfiles-sahith/.zshrc              → ~/.zshrc
-#   dotfiles-sahith/.tmux.conf          → ~/.tmux.conf
-#   dotfiles-sahith/.config/hypr/       → ~/.config/hypr/
-#   dotfiles-sahith/Pictures/Wallpapers → ~/Pictures/Wallpapers/
-#   ... and so on for everything
 # ─────────────────────────────────────────────────────────────────────────────
-step "Symlinking dotfiles → ~ (stow)"
-cd "$DOTFILES"
-if stow --target="$HOME" --restow . 2>/dev/null; then
-    success "stow done — all configs symlinked"
-else
-    warn "stow had conflicts — falling back to manual symlinks"
-    _link() {
-        local src="$DOTFILES/$1" dst="$HOME/$1"
-        mkdir -p "$(dirname "$dst")"
-        ln -sf "$src" "$dst"
-        success "Linked ~/$1"
-    }
-    _link ".zshrc"
-    _link ".tmux.conf"
-    _link ".config/hypr"
-    _link ".config/waybar"
-    _link ".config/rofi"
-    _link ".config/swaync"
-    _link ".config/wlogout"
-    _link ".config/ohmyposh"
-    _link ".config/fastfetch"
-    _link ".config/ghostty"
-    _link ".config/btop"
-    _link ".config/cava"
-    _link ".config/sahith"
-    _link ".config/colors"
-    _link ".config/gtk-3.0"
-    _link ".config/gtk-4.0"
-    _link ".config/nvim"
-    _link "Pictures/Wallpapers"
-    _link ".local/bin/newlook"
-fi
+step8_stow() {
+    cd "$DOTFILES"
+    if stow --target="$HOME" --restow . 2>/dev/null; then
+        success "stow done — all configs symlinked"
+    else
+        warn "stow had conflicts — falling back to manual symlinks"
+        _link() {
+            local src="$DOTFILES/$1" dst="$HOME/$1"
+            mkdir -p "$(dirname "$dst")"
+            ln -sf "$src" "$dst"
+            success "Linked ~/$1"
+        }
+        _link ".zshrc"
+        _link ".tmux.conf"
+        _link ".config/hypr"
+        _link ".config/waybar"
+        _link ".config/rofi"
+        _link ".config/swaync"
+        _link ".config/wlogout"
+        _link ".config/ohmyposh"
+        _link ".config/fastfetch"
+        _link ".config/ghostty"
+        _link ".config/btop"
+        _link ".config/cava"
+        _link ".config/sahith"
+        _link ".config/colors"
+        _link ".config/gtk-3.0"
+        _link ".config/gtk-4.0"
+        _link ".config/nvim"
+        _link "Pictures/Wallpapers"
+        _link ".local/bin/newlook"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 9 — Make all scripts executable
 # ─────────────────────────────────────────────────────────────────────────────
-step "Permissions"
-chmod +x "$HOME/.config/sahith/"*.sh
-chmod +x "$HOME/.local/bin/newlook"
-success "Scripts are executable"
+step9_permissions() {
+    chmod +x "$HOME/.config/sahith/"*.sh
+    chmod +x "$HOME/.local/bin/newlook"
+    success "Scripts are executable"
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 10 — Cursor theme
-# Sets macOS cursor as default for both user and system
 # ─────────────────────────────────────────────────────────────────────────────
-step "Cursor theme"
-mkdir -p "$HOME/.icons/default"
-cat > "$HOME/.icons/default/index.theme" << 'EOF'
+step10_cursor() {
+    mkdir -p "$HOME/.icons/default"
+    cat > "$HOME/.icons/default/index.theme" << 'EOF'
 [icon theme]
 Inherits=macOS
 EOF
-sudo mkdir -p /usr/share/icons/default
-sudo cp "$HOME/.icons/default/index.theme" /usr/share/icons/default/index.theme
-success "macOS cursor set"
+    sudo mkdir -p /usr/share/icons/default
+    sudo cp "$HOME/.icons/default/index.theme" /usr/share/icons/default/index.theme
+    success "macOS cursor set"
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
-# STEP 11 — GTK theme (adw-gtk3-dark + WhiteSur-dark icons)
-# Applied via gsettings so it works in all GTK apps under Hyprland
+# STEP 11 — GTK theme
 # ─────────────────────────────────────────────────────────────────────────────
-step "GTK theme"
-if command -v gsettings &>/dev/null; then
-    gsettings set org.gnome.desktop.interface color-scheme    'prefer-dark'
-    gsettings set org.gnome.desktop.interface gtk-theme       'adw-gtk3-dark'
-    gsettings set org.gnome.desktop.interface icon-theme      'WhiteSur-dark'
-    gsettings set org.gnome.desktop.interface cursor-theme    'macOS'
-    gsettings set org.gnome.desktop.interface font-name       'Adwaita Sans 12'
-    gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 12'
-    success "GTK theme applied"
-else
-    warn "gsettings not found — GTK theme will be applied on first login via gtkthemes.sh"
-fi
+step11_gtk() {
+    if command -v gsettings &>/dev/null; then
+        gsettings set org.gnome.desktop.interface color-scheme         'prefer-dark'
+        gsettings set org.gnome.desktop.interface gtk-theme            'adw-gtk3-dark'
+        gsettings set org.gnome.desktop.interface icon-theme           'WhiteSur-dark'
+        gsettings set org.gnome.desktop.interface cursor-theme         'macOS'
+        gsettings set org.gnome.desktop.interface font-name            'Adwaita Sans 12'
+        gsettings set org.gnome.desktop.interface monospace-font-name  'JetBrainsMono Nerd Font 12'
+        success "GTK theme applied"
+    else
+        warn "gsettings not found — GTK theme will be applied on first login via gtkthemes.sh"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
-# STEP 12 — SDDM theme (sugar-candy)
+# STEP 12 — SDDM theme
 # ─────────────────────────────────────────────────────────────────────────────
-step "SDDM — sugar-candy theme"
-sudo mkdir -p /etc/sddm.conf.d
-cat << 'EOF' | sudo tee /etc/sddm.conf.d/theme.conf > /dev/null
+step12_sddm_theme() {
+    sudo mkdir -p /etc/sddm.conf.d
+    cat << 'EOF' | sudo tee /etc/sddm.conf.d/theme.conf > /dev/null
 [Theme]
 Current=sugar-candy
 EOF
-success "SDDM set to sugar-candy"
+    success "SDDM set to sugar-candy"
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 13 — Enable system services
 # ─────────────────────────────────────────────────────────────────────────────
-step "Enabling system services"
+step13_services() {
+    # SDDM
+    if ! systemctl is-enabled sddm &>/dev/null; then
+        sudo systemctl enable sddm
+        success "SDDM enabled"
+    else
+        success "SDDM already enabled"
+    fi
 
-# SDDM
-if ! systemctl is-enabled sddm &>/dev/null; then
-    sudo systemctl enable sddm
-    success "SDDM enabled"
-else
-    success "SDDM already enabled"
-fi
+    # Pipewire / Wireplumber (user services)
+    systemctl --user enable --now pipewire.socket      2>/dev/null && success "pipewire.socket enabled"      || true
+    systemctl --user enable --now pipewire-pulse.socket 2>/dev/null && success "pipewire-pulse.socket enabled" || true
+    systemctl --user enable --now wireplumber.service  2>/dev/null && success "wireplumber enabled"          || true
 
-# Pipewire / Wireplumber (user services)
-systemctl --user enable --now pipewire.socket     2>/dev/null && success "pipewire.socket enabled" || true
-systemctl --user enable --now pipewire-pulse.socket 2>/dev/null && success "pipewire-pulse.socket enabled" || true
-systemctl --user enable --now wireplumber.service 2>/dev/null && success "wireplumber enabled" || true
+    # Syncthing (if installed)
+    if command -v syncthing &>/dev/null; then
+        systemctl --user enable --now syncthing.service 2>/dev/null && success "syncthing enabled" || true
+    fi
 
-# Syncthing (if installed)
-if command -v syncthing &>/dev/null; then
-    systemctl --user enable --now syncthing.service 2>/dev/null && success "syncthing enabled" || true
-fi
-
-# Docker
-if ! groups "$USER" | grep -q docker; then
-    sudo usermod -aG docker "$USER"
-    success "Added $USER to docker group (logout to apply)"
-else
-    success "Already in docker group"
-fi
+    # Docker group
+    if ! groups "$USER" | grep -q docker; then
+        sudo usermod -aG docker "$USER"
+        success "Added $USER to docker group (logout to apply)"
+    else
+        success "Already in docker group"
+    fi
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 14 — XDG user dirs
 # ─────────────────────────────────────────────────────────────────────────────
-step "XDG user dirs"
-xdg-user-dirs-update 2>/dev/null && success "XDG user dirs updated" || true
+step14_xdg() {
+    xdg-user-dirs-update 2>/dev/null && success "XDG user dirs updated" || true
+}
 
 # ─────────────────────────────────────────────────────────────────────────────
-# STEP 15 — Set a wallpaper + generate initial pywal colors
+# STEP 15 — Initial wallpaper + pywal colors
 # ─────────────────────────────────────────────────────────────────────────────
-step "Initial wallpaper + pywal colors"
-WALL_DIR="$HOME/Pictures/Wallpapers"
-FIRST_WALL=$(find "$WALL_DIR" -type f \( -name "*.jpg" -o -name "*.jpeg" -o -name "*.png" \) | head -n 1)
+step15_wallpaper() {
+    local WALL_DIR="$HOME/Pictures/Wallpapers"
+    local FIRST_WALL
+    FIRST_WALL=$(find "$WALL_DIR" -type f \( -name "*.jpg" -o -name "*.jpeg" -o -name "*.png" \) | head -n 1)
 
-if [ -n "$FIRST_WALL" ]; then
-    # Generate pywal colors (no display needed, just generates the cache files)
-    wal -i "$FIRST_WALL" -n --cols16 --saturate 0.9 2>/dev/null && success "pywal colors generated from: $(basename "$FIRST_WALL")" || warn "pywal failed — run 'Super+W' after login to set wallpaper"
-    # Copy wallpaper to swww cache so hyprlock has a background
-    mkdir -p "$HOME/.cache/swww"
-    cp "$FIRST_WALL" "$HOME/.cache/swww/normal.png" 2>/dev/null || true
-    success "Wallpaper set: $(basename "$FIRST_WALL")"
-else
-    warn "No wallpapers found in ~/Pictures/Wallpapers/ — press Super+W after login"
-fi
+    if [ -n "$FIRST_WALL" ]; then
+        wal -i "$FIRST_WALL" -n --cols16 --saturate 0.9 2>/dev/null \
+            && success "pywal colors generated from: $(basename "$FIRST_WALL")" \
+            || warn "pywal failed — run 'Super+W' after login to set wallpaper"
+        mkdir -p "$HOME/.cache/swww"
+        cp "$FIRST_WALL" "$HOME/.cache/swww/normal.png" 2>/dev/null || true
+        success "Wallpaper set: $(basename "$FIRST_WALL")"
+    else
+        warn "No wallpapers found in ~/Pictures/Wallpapers/ — press Super+W after login"
+    fi
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RUN ALL STEPS
+# ─────────────────────────────────────────────────────────────────────────────
+run_step "AUR Helper — yay"              step1_yay
+run_step "Installing packages"           step2_packages
+run_step "Default shell → ZSH"          step3_zsh
+run_step "Zinit — ZSH plugin manager"   step4_zinit
+run_step "TPM — Tmux Plugin Manager"    step5_tpm
+run_step "Creating home directories"    step6_dirs
+run_step "Backing up existing configs"  step7_backup
+run_step "Symlinking dotfiles (stow)"   step8_stow
+run_step "Permissions"                  step9_permissions
+run_step "Cursor theme"                 step10_cursor
+run_step "GTK theme"                    step11_gtk
+run_step "SDDM — sugar-candy theme"    step12_sddm_theme
+run_step "Enabling system services"     step13_services
+run_step "XDG user dirs"               step14_xdg
+run_step "Initial wallpaper + pywal"    step15_wallpaper
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DONE
@@ -477,3 +500,14 @@ ${BOLD}Key bindings:${RESET}
   ${BOLD}Super+L${RESET}          Lock screen (Hyprlock)
   ${BOLD}Super+H${RESET}          Show all keybinds
 "
+
+# ── Summary of any failed steps ───────────────────────────────────────────────
+if [ ${#FAILED_STEPS[@]} -gt 0 ]; then
+    echo -e "${RED}${BOLD}The following steps failed:${RESET}"
+    for s in "${FAILED_STEPS[@]}"; do
+        echo -e "  ${RED}✗${RESET} $s"
+    done
+    echo -e "${YELLOW}You can re-run the script or fix these manually.${RESET}"
+else
+    echo -e "${GREEN}${BOLD}All steps completed successfully!${RESET}"
+fi
