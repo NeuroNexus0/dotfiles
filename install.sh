@@ -1,10 +1,10 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # ─────────────────────────────────────────────────────────────────────────────
 # Sahith's Hyprland Dotfiles — Install Script
 # Recreates the exact same setup on a fresh Arch Linux install
 # Usage: git clone <repo> ~/dotfiles-sahith && cd ~/dotfiles-sahith && ./install.sh
 # ─────────────────────────────────────────────────────────────────────────────
-set -euo pipefail
+set -uo pipefail
 
 # ── Colors ───────────────────────────────────────────────────────────────────
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
@@ -17,6 +17,20 @@ warn()    { echo -e "${YELLOW}${BOLD}[WARN]${RESET}  $*"; }
 error()   { echo -e "${RED}${BOLD}[ERR ]${RESET}  $*"; }
 step()    { echo -e "\n${PURPLE}${BOLD}━━━━━━  $*  ━━━━━━${RESET}"; }
 
+# ── Step runner: runs a function, prints pass/fail, always continues ──────────
+FAILED_STEPS=()
+run_step() {
+    local name="$1"
+    local fn="$2"
+    step "$name"
+    if $fn; then
+        success "Step complete: $name"
+    else
+        error "Step FAILED: $name — continuing anyway"
+        FAILED_STEPS+=("$name")
+    fi
+}
+
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -26,12 +40,13 @@ step "AUR Helper — yay"
 if ! command -v yay &>/dev/null; then
     info "Installing yay..."
     sudo pacman -S --needed --noconfirm git base-devel
+    rm -rf /tmp/yay-install
     git clone https://aur.archlinux.org/yay.git /tmp/yay-install
     (cd /tmp/yay-install && makepkg -si --noconfirm)
     rm -rf /tmp/yay-install
     success "yay installed"
 else
-    success "yay already present"
+    success "yay already present — skipping"
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -193,8 +208,8 @@ success "Package installation complete"
 # STEP 3 — Default shell → ZSH
 # ─────────────────────────────────────────────────────────────────────────────
 step "Default shell → ZSH"
-if [ "$SHELL" != "$(which zsh)" ]; then
-    chsh -s "$(which zsh)"
+if [ "$SHELL" != "/bin/zsh" ]; then
+    chsh -s /bin/zsh
     success "Shell changed to zsh (takes effect on next login)"
 else
     success "ZSH already default"
