@@ -36,28 +36,28 @@ fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 2 — Install all packages
+# Pacman packages are installed via pacman; AUR-only packages via yay.
+# Already-installed packages are skipped automatically via --needed.
 # ─────────────────────────────────────────────────────────────────────────────
 step "Installing packages"
 
-PACKAGES=(
+# ── Official-repo packages (installed via pacman) ────────────────────────────
+PACMAN_PACKAGES=(
     # ── Wayland / Hyprland ───────────────────────────────────────────────────
     hyprland
     hyprlock
-    hyprshot
     xdg-desktop-portal-hyprland
     xdg-desktop-portal-gtk
     xdg-desktop-portal
 
     # ── Display manager ──────────────────────────────────────────────────────
     sddm
-    sddm-sugar-candy-git          # SDDM theme
 
-    # ── Bar / Notifications / Launcher / Logout ──────────────────────────────
+    # ── Bar / Notifications / Launcher ───────────────────────────────────────
     waybar
     swaync
     rofi
     rofi-emoji
-    wlogout
 
     # ── Wallpaper + theming ──────────────────────────────────────────────────
     swww
@@ -101,12 +101,8 @@ PACKAGES=(
     pipewire-pulse
     wireplumber
 
-    # ── Prompt ───────────────────────────────────────────────────────────────
-    oh-my-posh
-
     # ── Fetch / fun ──────────────────────────────────────────────────────────
     fastfetch
-    pokemon-colorscripts-git
     cbonsai
     cava
     btop
@@ -115,11 +111,6 @@ PACKAGES=(
     ttf-jetbrains-mono-nerd
     noto-fonts
     noto-fonts-emoji
-
-    # ── GTK / icon / cursor themes ───────────────────────────────────────────
-    adw-gtk-theme                 # adw-gtk3-dark GTK theme
-    whitesur-icon-theme           # WhiteSur-dark icons
-    apple_cursor                  # macOS cursor
 
     # ── GTK / Qt theming tools ───────────────────────────────────────────────
     nwg-look
@@ -135,9 +126,8 @@ PACKAGES=(
     # ── Editor ───────────────────────────────────────────────────────────────
     neovim
 
-    # ── File manager / browser ───────────────────────────────────────────────
+    # ── File manager ─────────────────────────────────────────────────────────
     nemo
-    brave-bin
 
     # ── Dev / tools ──────────────────────────────────────────────────────────
     python
@@ -151,9 +141,53 @@ PACKAGES=(
     xdg-user-dirs
 )
 
-info "Installing ${#PACKAGES[@]} packages via yay..."
-yay -S --needed --noconfirm "${PACKAGES[@]}" || warn "Some packages may have failed — check above"
-success "Packages installed"
+# ── AUR-only packages (installed via yay) ────────────────────────────────────
+AUR_PACKAGES=(
+    hyprshot                      # AUR screenshot tool for Hyprland
+    sddm-sugar-candy-git          # SDDM theme (AUR)
+    wlogout                       # Wayland logout menu (AUR)
+    oh-my-posh                    # Prompt theme engine (AUR)
+    pokemon-colorscripts-git      # Pokémon color scripts (AUR)
+    adw-gtk-theme                 # adw-gtk3-dark GTK theme (AUR)
+    whitesur-icon-theme           # WhiteSur-dark icons (AUR)
+    apple_cursor                  # macOS cursor (AUR)
+    brave-bin                     # Brave browser (AUR)
+)
+
+# ── Helper: filter out already-installed packages ────────────────────────────
+filter_installed() {
+    local -a to_install=()
+    for pkg in "$@"; do
+        if pacman -Q "$pkg" &>/dev/null; then
+            success "Already installed, skipping: $pkg"
+        else
+            to_install+=("$pkg")
+        fi
+    done
+    echo "${to_install[@]}"
+}
+
+# ── Install pacman packages ───────────────────────────────────────────────────
+info "Checking ${#PACMAN_PACKAGES[@]} pacman packages..."
+PACMAN_TO_INSTALL=( $(filter_installed "${PACMAN_PACKAGES[@]}") )
+if [ ${#PACMAN_TO_INSTALL[@]} -gt 0 ]; then
+    info "Installing ${#PACMAN_TO_INSTALL[@]} pacman packages..."
+    sudo pacman -S --needed --noconfirm "${PACMAN_TO_INSTALL[@]}" || warn "Some pacman packages may have failed — check above"
+else
+    success "All pacman packages already installed"
+fi
+
+# ── Install AUR packages ──────────────────────────────────────────────────────
+info "Checking ${#AUR_PACKAGES[@]} AUR packages..."
+AUR_TO_INSTALL=( $(filter_installed "${AUR_PACKAGES[@]}") )
+if [ ${#AUR_TO_INSTALL[@]} -gt 0 ]; then
+    info "Installing ${#AUR_TO_INSTALL[@]} AUR packages via yay..."
+    yay -S --needed --noconfirm "${AUR_TO_INSTALL[@]}" || warn "Some AUR packages may have failed — check above"
+else
+    success "All AUR packages already installed"
+fi
+
+success "Package installation complete"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 3 — Default shell → ZSH
