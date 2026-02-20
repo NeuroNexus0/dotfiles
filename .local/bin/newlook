@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+wall=$(find ~/Pictures/Wallpapers/ -type f \( -name "*.jpg" -o -name "*.png" \) | shuf -n 1)
+
+[ -z "$wall" ] && echo "No wallpapers found in ~/Pictures/Wallpapers/" && exit 1
+
+swww img "$wall" --transition-type any --transition-duration 2
+wal -i "$wall" --cols16 --saturate 0.9
+~/.config/sahith/wallpaper_effects.sh
+~/.config/sahith/wal-omp.sh

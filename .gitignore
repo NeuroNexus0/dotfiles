@@ -1,0 +1,9 @@
+# Backup files
+*.bak
+*.backup
+
+# Pywal generated (machine-specific, regenerated from wallpaper)
+.config/ohmyposh/sahith.omp.json
+
+# Sensitive — Oracle password in zshrc, strip before pushing!
+# Reminder: remove the `scott` alias from .zshrc before pushing

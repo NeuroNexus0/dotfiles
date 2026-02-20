@@ -1,0 +1,6 @@
+-- NOTE: The 'model' plugin is not currently installed in plugins.lua.
+-- This file is kept as a template. To use it, add the plugin to plugins.lua first.
+-- Example: { "gsuuon/model.nvim", config = function() require("config.model") end }
+--
+-- local model = require('model')
+-- model.setup({ ... })

@@ -1,0 +1,23 @@
+font-family = JetBrainsMono Nerd Font
+font-size = 15
+
+theme = catppuccin-mocha
+background-opacity = 0.6
+
+keybind = ctrl+shift+v=ignore
+keybind = performable:ctrl+v=paste_from_clipboard
+keybind = ctrl+shift+c=ignore
+keybind = performable:ctrl+c=copy_to_clipboard
+
+# Scroll one screen up/down
+keybind = ctrl+shift+up=scroll_page_up
+keybind = ctrl+shift+down=scroll_page_down
+
+# Scroll a certain number of lines (adjust number as needed)
+keybind = ctrl+alt+up=scroll_page_lines:10
+keybind = ctrl+alt+down=scroll_page_lines:-10
+
+# Jump to top or bottom
+keybind = ctrl+home=scroll_to_top
+keybind = ctrl+end=scroll_to_bottom
+keybind = shift+enter=text:\x1b\r

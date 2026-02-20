@@ -1,0 +1,185 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 2,
+  "final_space": true,
+  "console_title_template": "{{ .Shell }} :: {{ .PWD }}",
+
+  "palette": {
+    "bg":      "WAL_BG",
+    "bg2":     "WAL_BG2",
+    "bg3":     "WAL_BG3",
+    "fg":      "WAL_FG",
+    "comment": "WAL_COMMENT",
+    "blue":    "WAL_BLUE",
+    "cyan":    "WAL_CYAN",
+    "green":   "WAL_GREEN",
+    "magenta": "WAL_MAGENTA",
+    "orange":  "WAL_ORANGE",
+    "red":     "WAL_RED",
+    "yellow":  "WAL_YELLOW"
+  },
+
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+
+        {
+          "type": "os",
+          "style": "diamond",
+          "leading_diamond": "\ue0b6",
+          "trailing_diamond": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:blue",
+          "template": " \uf17c "
+        },
+
+        {
+          "type": "session",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:fg",
+          "background": "p:bg3",
+          "template": "  {{ .UserName }}"
+        },
+
+        {
+          "type": "path",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:magenta",
+          "properties": {
+            "style": "agnoster_short",
+            "max_depth": 4,
+            "folder_separator_icon": " \ue0b1 "
+          },
+          "template": "  {{ .Path }} "
+        },
+
+        {
+          "type": "git",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:green",
+          "background_templates": [
+            "{{ if .Detached }}p:yellow{{ end }}",
+            "{{ if gt .Ahead 0 }}p:cyan{{ end }}",
+            "{{ if gt .Behind 0 }}p:orange{{ end }}",
+            "{{ if or (gt .Added 0) (gt .Modified 0) (gt .Deleted 0) }}p:yellow{{ end }}"
+          ],
+          "properties": {
+            "branch_icon": "\ue725 ",
+            "fetch_status": true,
+            "fetch_upstream_icon": true
+          },
+          "template": " {{ .HEAD }}{{ if .Staging.Changed }} \uf046 {{ end }}{{ if .Working.Changed }} \uf044 {{ end }}{{ if gt .Ahead 0 }} \uf55c{{ .Ahead }}{{ end }}{{ if gt .Behind 0 }} \uf55b{{ .Behind }}{{ end }} "
+        },
+
+        {
+          "type": "python",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:yellow",
+          "template": "  {{ if .Venv }}{{ .Venv }} {{ end }}{{ .Full }} ",
+          "properties": {
+            "display_mode": "context"
+          }
+        },
+
+        {
+          "type": "node",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:green",
+          "template": " \ue718 {{ .Full }} ",
+          "properties": {
+            "display_mode": "context"
+          }
+        },
+
+        {
+          "type": "docker",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:cyan",
+          "template": " \uf308 {{ .Context }} ",
+          "properties": {
+            "display_mode": "context"
+          }
+        },
+
+        {
+          "type": "executiontime",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b0",
+          "foreground": "p:bg",
+          "background": "p:orange",
+          "template": " \uf252 {{ .FormattedMs }} ",
+          "properties": {
+            "threshold": 2000,
+            "style": "austin",
+            "always_enabled": false
+          }
+        },
+
+        {
+          "type": "status",
+          "style": "diamond",
+          "trailing_diamond": "\ue0b4",
+          "foreground": "p:bg",
+          "background": "p:green",
+          "background_templates": [
+            "{{ if gt .Code 0 }}p:red{{ end }}"
+          ],
+          "template": " {{ if gt .Code 0 }}\uf00d {{ .Code }}{{ else }}\uf00c{{ end }} ",
+          "properties": {
+            "always_enabled": true
+          }
+        }
+
+      ]
+    },
+
+    {
+      "type": "prompt",
+      "alignment": "right",
+      "segments": [
+
+        {
+          "type": "time",
+          "style": "plain",
+          "foreground": "p:comment",
+          "template": "\uf017 {{ .CurrentDate | date \"15:04:05\" }}  "
+        }
+
+      ]
+    },
+
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "p:blue",
+          "foreground_templates": [
+            "{{ if gt .Code 0 }}p:red{{ end }}"
+          ],
+          "template": "{{ if gt .Code 0 }}\uf135 {{ else }}\uf054 {{ end }}"
+        }
+
+      ]
+    }
+
+  ]
+}

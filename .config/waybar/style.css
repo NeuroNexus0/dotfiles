@@ -1,0 +1,187 @@
+/* @import "$HOME/.config/colors/colors.css" */
+@import "../colors/colors.css";
+
+* {
+    font-family: "JetBrainsMono Nerd Font";
+    font-size: 13px;
+    font-weight: bold;
+    background-color: transparent;
+    border-radius: 5px;
+    min-height: 0;
+}
+
+window,
+tooltip {
+    background-color: @background;
+}
+
+/* ── Floating Island Bar — 3 separate pills ── */
+#waybar {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+}
+
+.modules-left {
+    background: linear-gradient(135deg, alpha(@pink, 0.15), alpha(@background, 0.55));
+    border-radius: 16px;
+    border: 1px solid alpha(@pink, 0.35);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    margin: 8px 0 0 8px;
+}
+
+.modules-center {
+    background: linear-gradient(135deg, alpha(@blue, 0.15), alpha(@background, 0.55));
+    border-radius: 16px;
+    border: 1px solid alpha(@blue, 0.35);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    margin: 8px 0 0 0;
+}
+
+.modules-right {
+    background: linear-gradient(135deg, alpha(@purple, 0.15), alpha(@background, 0.55));
+    border-radius: 16px;
+    border: 1px solid alpha(@purple, 0.35);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    margin: 8px 8px 0 0;
+}
+
+/* ── Workspaces ── */
+#workspaces {
+    margin: 1px 0;
+}
+
+#workspaces button {
+    color: @foreground;
+    border: none;
+    padding: 0 5px;
+    transition: all 0.3s ease;
+}
+
+#workspaces button:hover {
+    color: @pink;
+    border-bottom: 1px solid @pink;
+    padding: 0 8px;
+}
+
+/* Rainbow workspace colors */
+#workspaces button:nth-child(1) { color: #f38ba8; }
+#workspaces button:nth-child(2) { color: #fab387; }
+#workspaces button:nth-child(3) { color: #f9e2af; }
+#workspaces button:nth-child(4) { color: #a6e3a1; }
+#workspaces button:nth-child(5) { color: #89dceb; }
+#workspaces button:nth-child(6) { color: #89b4fa; }
+#workspaces button:nth-child(7) { color: #b4befe; }
+#workspaces button:nth-child(8) { color: #cba6f7; }
+#workspaces button:nth-child(9) { color: #f5c2e7; }
+
+#workspaces button.active {
+    color: @pink;
+    border: 2px solid @pink;
+    padding: 0 8px;
+    margin: 0 2px;
+    animation: pulse 1.5s infinite;
+}
+
+#workspaces button.urgent {
+    background-color: @red;
+    padding: 0 8px;
+}
+
+@keyframes pulse {
+    0%   { box-shadow: 0 0 5px @pink; }
+    50%  { box-shadow: 0 0 15px @pink, 0 0 30px @pink; }
+    100% { box-shadow: 0 0 5px @pink; }
+}
+
+/* ── Common right modules ── */
+#custom-power,
+#tray,
+#bluetooth,
+#network,
+#battery,
+#pulseaudio,
+#clock {
+    color: @foreground;
+    margin: 1px 0;
+    padding: 0 10px;
+    transition: background-color 0.3s ease;
+}
+
+#custom-power:hover,
+#bluetooth:hover,
+#network:hover,
+#battery:hover,
+#pulseaudio:hover,
+#clock:hover {
+    background-color: alpha(@select, 0.6);
+}
+
+#bluetooth {
+    color: @yellow;
+}
+
+#network {
+    color: @green;
+}
+
+/* ── Battery ── */
+#battery {
+    color: @purple;
+}
+
+#battery.good {
+    color: @green;
+}
+
+#battery.warning {
+    color: @yellow;
+}
+
+#battery.critical {
+    color: @red;
+    animation: battery-critical 1s infinite;
+}
+
+@keyframes battery-critical {
+    0%   { background-color: transparent; }
+    50%  { background-color: alpha(@red, 0.3); }
+    100% { background-color: transparent; }
+}
+
+#pulseaudio {
+    color: @orange;
+}
+
+#clock {
+    margin-right: 10px;
+    color: @blue;
+}
+
+#custom-power {
+    margin-left: 10px;
+    padding: 0px 10px 0 15px;
+}
+
+/* ── Center modules ── */
+#window {
+    color: @foreground;
+    padding: 0 10px;
+    font-style: italic;
+}
+
+#custom-media {
+    color: @pink;
+    padding: 0 10px;
+    transition: background-color 0.3s ease;
+}
+
+#custom-media:hover {
+    background-color: alpha(@select, 0.6);
+}
+
+#custom-sysinfo {
+    color: @teal;
+    padding: 0 10px;
+}

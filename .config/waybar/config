@@ -1,0 +1,120 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 36,
+    "modules-left": ["custom/power", "hyprland/workspaces"],
+    "modules-center": ["hyprland/window", "custom/media"],
+    "modules-right": ["tray", "bluetooth", "network", "battery", "pulseaudio", "clock"],
+
+    "custom/power": {
+        "format" : "⭘ ",
+        "tooltip": false,
+        "on-click": "wlogout -b 5",
+    },
+
+    "hyprland/workspaces": {
+        "disable-scroll": true,
+        "all-outputs": true,
+        "warp-on-scroll": false,
+        "format": "{name}",
+        "cursor": true,
+    },
+
+    "hyprland/window": {
+        "format": "  {}",
+        "max-length": 50,
+        "separate-outputs": true,
+        "rewrite": {
+            "(.*) — Mozilla Firefox": "󰈹 $1",
+            "(.*)ghostty(.*)": "󰄛 Terminal",
+            "(.*)Ghostty(.*)": "󰄛 Terminal",
+            "(.*)Code(.*)": "󰨞 $1",
+            "(.*)Nemo(.*)": "󰉋 Files",
+            "(.*)Spotify(.*)": "󰎈 Spotify",
+        },
+    },
+
+    "custom/media": {
+        "exec": "python3 ~/.config/waybar/scripts/center.py",
+        "interval": 2,
+        "max-length": 60,
+        "format": "{}",
+        "on-click": "playerctl play-pause",
+        "tooltip": false,
+    },
+
+    "custom/sysinfo": {
+        "exec": "echo \" $(grep 'cpu ' /proc/stat | awk '{usage=($2+$4)*100/($2+$4+$5)} END {printf \"%.0f%%\", usage}')  $(free -h | awk '/^Mem:/ {print $3}')\"",
+        "interval": 2,
+        "format": "{}",
+        "tooltip": false,
+    },
+
+    "tray": {
+        "icon-size": 20,
+        "spacing": 10,
+        "cursor": true,
+    },
+
+    "bluetooth": {
+        "format": " 󰂯 ",
+        "format-disabled": " 󰂲 ",
+        "format-connected": " 󰂱 ",
+        "on-click": "blueman-manager",
+    },
+
+    "network": {
+        "format-wifi": "󰤨 {bandwidthDownBytes}↓ {bandwidthUpBytes}↑",
+        "format-ethernet": "󰈀 {bandwidthDownBytes}↓ {bandwidthUpBytes}↑",
+        "format-linked": "  Linked (No IP)",
+        "format-disconnected": "󰤭 Disconnected",
+        "interval": 2,
+        "tooltip-format-wifi": "󰤨 {essid}\n Signal: {signalStrength}%\n Frequency: {frequency}GHz\n IP: {ipaddr}\n Gateway: {gwaddr}",
+        "tooltip-format-ethernet": "󰈀 {ifname}\n IP: {ipaddr}\n Gateway: {gwaddr}",
+        "on-click": "ghostty -e nmtui",
+    },
+
+    "battery": {
+        "states": {
+            "good": 85,
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-full": "{icon} {capacity}%",
+        "format-plugged": " {capacity}%",
+        "format-charging": " {capacity}%",
+        "format-alt": "{icon} {capacity}%",
+        "format-icons": [" ", " ", " ", " ", " "],
+        "tooltip-format": "{time}",
+        "cursor": false,
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "  {volume}%",
+        "format-bluetooth": " {volume}%",
+        "format-bluetooth-muted": "  {volume}%",
+        "format-icons": {
+            "headphone": " ",
+            "headset": " ",
+            "default": [" "],
+        },
+        "on-click": "pavucontrol",
+    },
+
+    "clock": {
+        "format": "{:%a %d/%m/%Y ~ %H:%M}",
+        "tooltip-format": "<span size='15000'><tt>{calendar}</tt></span>",
+        "calendar": {
+            "mode": "month",
+            "format": {
+                "months": "<span color='#F5C2E7'><b>{}</b></span>",
+                "weekdays": "<span color='#89B4FA'><b>{}</b></span>",
+                "days": "<span color='#CDD6F4'><b>{}</b></span>",
+                "today": "<span color='#F9E2AF'><b>{}</b></span>",
+            }
+        },
+        "on-click": "swaync-client -t -sw",
+    }
+}
